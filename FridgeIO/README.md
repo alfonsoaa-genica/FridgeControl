@@ -3,16 +3,16 @@
 **Autor:** Ing. Alfonso Aguirre  
 **Hardware Target:** Tarjeta Industrial eletechsup ES32D26 / ES32A08 (ESP32 DevKit 38 pines)  
 **Protocolo:** Modbus RTU Esclavo sobre bus físico RS-485 diferencial  
-**Firmware Version:** v1.2.0 (Temporizadores Autónomos de Hardware)
+**Firmware Version:** v1.2.0 (temporizadores locales no bloqueantes)
 
 ---
 
 ## 1. Descripción del Proyecto
 
-**FridgeIO** es el firmware de los satélites de campo diseñados para montarse en el punto medio entre dos cavas contiguas. Cada placa **ES32D26** actúa como un esclavo Modbus RTU puro (sin WiFi, sin web servers, determinista y de arranque instantáneo < 100 ms) encargado de:
+**FridgeIO** es el firmware de los satélites de campo que atienden dos cavas mediante los canales A y B. Cada placa **ES32D26** actúa como un esclavo Modbus RTU sin WiFi ni servidor web y se encarga de:
 * Accionar las torretas luminosas y zumbadores de 2 cavas completas (8 relés de potencia).
 * Leer los sensores magnéticos (Reed switch) de puertas y botones físicos de ACK (8 entradas optoacopladas NPN).
-* Ejecutar **temporizadores autónomos no bloqueantes en hardware** (5 segundos de pulso por relé y 5 segundos de Lamp Test) para que el esclavo sea el dueño absoluto de sus tiempos.
+* Ejecutar temporizadores locales no bloqueantes para las pruebas de salida y de lámparas.
 * Leer sondas de temperatura de respaldo Dallas DS18B20 mediante el bus de sensores de respaldo (protocolo 1-Wire), para disponer de una lectura independiente del controlador frigorífico principal.
 * Gestionar la configuración administrativa remota **100% a través del bus RS-485**.
 
@@ -35,7 +35,7 @@ Cada satélite atiende **2 Cavas contiguas (Canal A y Canal B)**. Por diseño de
 
 ### 3.1. Salidas a Relé y Comandos de Hardware (Coils / Funciones 01, 05, 15)
 
-Cada relé físico cuenta con un **cronómetro autónomo en hardware de 5.000 ms**. Al recibir un pulso manual, el esclavo enciende el relé, mantiene el tiempo exacto con precisión de microcontrolador y lo apaga por sí mismo, actualizando su coil local para que el Maestro lea el cambio de estado.
+Las pruebas temporales de relés y la prueba de lámparas se gestionan localmente con temporizadores no bloqueantes. Al terminar la prueba, las salidas vuelven al estado automático.
 
 | Dirección Coil | Canal Físico | Asignación en Cavas | Función y Comportamiento |
 | :---: | :---: | :--- | :--- |
@@ -59,7 +59,7 @@ Cada relé físico cuenta con un **cronómetro autónomo en hardware de 5.000 ms
 ---
 
 ### 3.2. Entradas Digitales (Discrete Inputs / Función 02)
-Lectura de sensores y pulsadores de campo con filtro antirrebote de 10 ms (1 = Activo / Contacto Cerrado a Masa, 0 = Inactivo / Abierto):
+Lectura de sensores y pulsadores de campo con filtro antirrebote de 15 ms (1 = Activo / Contacto Cerrado a Masa, 0 = Inactivo / Abierto):
 
 | Dirección Input | Borna Física | Asignación en Cavas | Sensor / Dispositivo en Campo |
 | :---: | :---: | :--- | :--- |

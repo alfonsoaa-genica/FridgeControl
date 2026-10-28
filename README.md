@@ -62,17 +62,23 @@ Este repositorio contiene el sistema integral de supervisión, telemetría y se�
 
 ## 4. Índice de Documentación Técnica
 
-* 📄 **[Estado del Proyecto, Bitácora y Roadmap](file:///c:/Users/aguir/Documents/PlatformIO/Projects/FridgeControl/doc/ESTADO_DEL_PROYECTO_Y_ROADMAP.md):**  
+* 📘 **[Manual de usuario](docs/MANUAL_DE_USUARIO.md):**
+  Guía funcional del producto y sus módulos de soporte, organizada por perfiles destinatarios y alcance de acceso.
+* 📄 **[Estado del Proyecto, Bitácora y Roadmap](doc/ESTADO_DEL_PROYECTO_Y_ROADMAP.md):**
   Seguimiento integral de arquitectura dual, validación en banco con FA-ISOCON, esquema de particiones de 8 MB y bitácora de hitos.
-* 📄 **[Esquema Eléctrico Oficial Waveshare ESP32-S3 Relay 6CH (PDF)](file:///c:/Users/aguir/Documents/PlatformIO/Projects/FridgeControl/doc/ESP32-S3-Relay-6CH_Schematic.pdf):**  
+* 📄 **[Esquema Eléctrico Oficial Waveshare ESP32-S3 Relay 6CH (PDF)](doc/ESP32-S3-Relay-6CH_Schematic.pdf):**
   Diagrama esquemático de fábrica con el pinout del cabezal H1 y el circuito de aislamiento del RS-485 nativo.
-* 📄 **[Diseño de Señalización Luminosa y Puertas (Andon & ISA-18.2)](file:///c:/Users/aguir/Documents/PlatformIO/Projects/FridgeControl/doc/DISENO_SENALIZACION_LUMINOSA_Y_PUERTAS.md):**  
-  Especificación de torretas articuladas 12-24V con buzzer, cableado en bus de 2 hilos, botón físico de ACK y filosofía de re-alarma.
-* 📄 **[Resumen de Alarmas ISA-18.2](file:///c:/Users/aguir/Documents/PlatformIO/Projects/FridgeControl/doc/RESUMEN_ALARMAS_ISA18_2.md):**
+* 📄 **[Diseño de Señalización Luminosa y Puertas (Andon)](doc/DISENO_SENALIZACION_LUMINOSA_Y_PUERTAS.md):**
+  Entradas, salidas y funcionamiento local de la señalización FridgeIO.
+* 📄 **[Resumen de Alarmas ISA-18.2](doc/RESUMEN_ALARMAS_ISA18_2.md):**
   Síntesis de umbrales, prioridades, reconocimiento local y puntos de atención identificados para las pruebas del sistema.
-* 📄 **[Análisis Técnico y Red de Datos de Cavas](file:///c:/Users/aguir/Documents/PlatformIO/Projects/FridgeControl/doc/ANALISIS_TECNICO_RED_DATOS_CAVAS.md):**  
-  Desacoplamiento de LonWorks, escáner de autodescubrimiento Modbus RTU, métricas de calidad ($Q\%$), tendencias de 24h en RAM y perfiles KIDE.
-* 📄 **[Manual Técnico de FridgeIO](file:///c:/Users/aguir/Documents/PlatformIO/Projects/FridgeControl/FridgeIO/README.md):**  
+* 📄 **[Análisis Técnico y Red de Datos de Cavas](doc/ANALISIS_TECNICO_RED_DATOS_CAVAS.md):**
+  Arquitectura de doble puerto serial, descubrimiento y tendencias.
+* 📄 **[Integración MQTT con FUXA](docs/FUXA_MQTT_INTEGRATION.md):**
+  Tópicos y mensajes implementados para telemetría y setpoints.
+* 📄 **[Tendencias históricas](docs/HISTORICAL_TRENDS_NDJSON.md):**
+  Formato y consulta del historial de 24 horas.
+* 📄 **[Manual Técnico de FridgeIO](FridgeIO/README.md):**
   Diccionario completo de registros Modbus RTU (Coils, Discrete Inputs, Holding Registers de administración y diagnósticos).
 
 ---

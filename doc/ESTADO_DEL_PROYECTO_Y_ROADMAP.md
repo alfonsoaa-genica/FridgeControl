@@ -141,7 +141,7 @@ El ecosistema desacopla el monitoreo de las cavas de la antigua pasarela LonWork
 | **Oct 2026** | **FridgeIO Firmware** | Creación y flasheo de firmware esclavo Modbus RTU en placa ES32D26 física (`COM20`). |
 | **Oct 2026** | **Hardware Maestro** | Homologación del Waveshare Industrial ESP32-S3 Relay 6CH con RS-485 aislado (`COM24`). |
 | **Oct 2026** | **Supervisión de Nodos** | Implementación en `ModbusEngine` del ciclo de sondeo de satélites `FridgeIO` y máquina de estados de torretas. |
-| **Oct 2026** | **Topología Híbrida** | Especificación del puente de capa física (2 hilos a 4 hilos) con auto-switchover y driver ADM489 para compatibilidad con controladores KIDE. |
+| **Oct 2026** | **Bus dedicado de Cavas** | Integración del segundo puerto serial RS-422 para KIDE mediante MAX3232 y convertidor aislado FA-ISOCON, independiente del RS-485 usado por FridgeIO. |
 | **Oct 2026** | **Flasheo Total Maestro** | **Grabación exitosa de Firmware y Filesystem (LittleFS) en el Waveshare ESP32-S3 (`COM24`)**. |
 | **25 Oct 2026** | **Alarmas autónomas y sondas auxiliares** | FridgeIO ejecuta señalización/ACK localmente, publica readback de salidas y diagnósticos DS18B20; Maestro consulta estados de relés y temperaturas. |
 | **25 Oct 2026** | **Actualización de interfaz** | Se retiraron estados no aplicables de desescarche/vapor, se ocultaron referencias a archivos en pantallas y el usuario confirmó la actualización tras cargar el firmware Maestro integrado. |
@@ -151,10 +151,10 @@ El ecosistema desacopla el monitoreo de las cavas de la antigua pasarela LonWork
 
 ## 4. Plan de Despliegue en Campo y Próximos Pasos
 
-1. **Intervención y Prueba de Conexión en Campo (Cavas DALVI):**
-   * **Punto Medio:** Conectar el puente híbrido ADM489 mediante bornera exterior en daisychain continuo con tramos cortos de CAT-6E (sin terminador en punto medio).
-   * **Gabinete WEB-700:** Desconectar la pasarela serial legacy y cerrar ese extremo de línea instalando la bornera terminal con resistencia de \,\Omega$.
-   * **Auto-Discovery:** Ejecutar escaneo desde la interfaz web de FridgeControl para verificar la respuesta inmediata de los KIDE KP-100 y KIDEMATIC-970.
+1. **Validación de la red KIDE en campo:**
+   * Confirmar con el responsable eléctrico la conexión del puerto RS-422 dedicado a través de MAX3232 y FA-ISOCON, sin incorporar el bus de FridgeIO a esa línea.
+   * Revisar la terminación de la línea según las especificaciones del controlador y del cable instalado; no instalar una resistencia de valor supuesto.
+   * Ejecutar el escaneo de cavas desde Diagnóstico Modbus y validar las respuestas con el responsable de planta.
 2. **Diagnóstico del Convertidor Serial Legacy:**
    * Evaluar en mesa técnica la pasarela retirada del WEB-700 (RS-232 a RS-422 de 4 hilos) para su posible homologación y aprovechamiento como driver definitivo en carril DIN.
 3. **Prueba de Señalización Andon con Satélites FridgeIO:**

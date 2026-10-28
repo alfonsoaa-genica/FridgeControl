@@ -1,58 +1,50 @@
-# Guía de Integración MQTT & Arquitectura de Tópicos para FUXA SCADA
+# Integración MQTT con FUXA
 
-## 1. Concepto Fundamental
-Toda la jerarquía de comunicación MQTT del sistema se deriva de un único parámetro configurable:
-* **Tópico Principal / Raíz (`base_topic`)**: por defecto `genica/dalvi/cavas` (configurable a voluntad, ej: `planta1/lacteos/cavas`).
+## 1. Alcance de la implementación
 
-A partir de este tópico base, el Maestro construye y administra automáticamente el árbol completo de telemetría, eventos en tiempo real y comandos de control bidireccional.
+FridgeControl publica periódicamente telemetría de las cavas, de los satélites FridgeIO y del maestro. La frecuencia configurada es de tres segundos. Los tópicos usan la raíz (`base_topic`) configurada en la pantalla MQTT; por defecto es `genica/dalvi/cavas`.
 
----
+La versión actual no publica los tópicos de eventos instantáneos `/eventos` que aparecen en algunos diseños preliminares. Tampoco procesa órdenes MQTT para accionar relés de FridgeIO. No configure tags de FUXA esperando esas funciones.
 
-## 2. Mapa Completo de Tópicos Derivados
+## 2. Tópicos publicados
 
 ```text
-{base_topic}/
-├── maestro/
-│   ├── status                     <-- LWT (Last Will): "online" / "offline"
-│   └── telemetria                 <-- Estado de salud del ESP32-S3 Maestro
-│
-├── cavas/
-│   ├── {cava_id}/
-│   │   ├── telemetria             <-- Telemetría periódica de variables y relés de frío
-│   │   ├── eventos                <-- Publicación instantánea por disparo/normalización de alarmas
-│   │   ├── torreta                <-- Estado de señalización luminosa y acústica en cava
-│   │   └── cmd/
-│   │       └── setpoint           <-- [SUSCRITO] Comando remoto para cambiar consigna (SP)
-│
-└── nodos/
-    ├── {node_id}/
-    │   ├── telemetria             <-- Estado periódico de entradas, salidas y sondas de respaldo
-    │   ├── eventos                <-- Publicación instantánea por cambio físico (puerta, pulsador)
-    │   └── cmd                    <-- [SUSCRITO] Comando para Lamp Test o forzado de relé
+{base_topic}/maestro/status
+{base_topic}/maestro/telemetria
+{base_topic}/cavas/{cava_id}/telemetria
+{base_topic}/nodos/{node_id}/telemetria
 ```
 
----
+### Estado del maestro
 
-## 3. Especificación Detallada de Tópicos y Cargas Útiles (JSON)
+`{base_topic}/maestro/status` publica `online` al conectar. El servicio de aplicación no publica explícitamente `offline` al desconectarse. No use este tópico para detectar desconexiones hasta confirmar que la configuración de Last Will del cliente MQTT lo garantiza en el equipo desplegado.
 
-### A. Tópicos de Cavas (Controladores KIDE)
+### Estado de una cava
 
-#### 1. Telemetría Periódica de Cava
-* **Tópico:** `{base_topic}/cavas/{cava_id}/telemetria`
-* **Ejemplo de Tópico:** `genica/dalvi/cavas/cavas/C1/telemetria`
-* **Frecuencia:** Cada 3 segundos.
-* **Payload JSON:**
+`{base_topic}/cavas/{cava_id}/telemetria` incluye, según la configuración y los datos disponibles:
+
+- Identificación: `cava`, `descripcion`, `tipo`.
+- Mediciones: `temp_pv`, `temp_sp`, `temp_evap`, `hr_pv`, `hr_sp`, `has_humidity`.
+- Estados: `cooling`, `fan`, `defrost`, `heating`, `humidifier`, `exhaust`, `door_closed`, `kide_alarm`.
+- Alarmas: `alarm_temp_high`, `alarm_hr_low`, `alarm_hr_high`, `alarm_active`.
+- Comunicación: `comm_status`, `comm_ok`, `rtt_ms`, `quality_pct`.
+- Fecha y hora: `ts` y `datetime`.
+
+Aunque la interfaz de operador no muestra evaporador, desescarche ni vapor, algunos de esos campos todavía están incluidos en el mensaje MQTT por compatibilidad con consumidores existentes. No interprete `cooling` como estado de un compresor: el alcance de FridgeControl es la supervisión de cavas con FanCoils.
+
+Ejemplo ilustrativo:
+
 ```json
 {
-  "cava": "C1",
-  "descripcion": "Cava Conservacion Lacteos 1",
-  "tipo": "conservacion",
-  "temp_pv": 4.2,
-  "temp_sp": 4.0,
+  "cava": "C3",
+  "descripcion": "Cava 3",
+  "tipo": "maduracion",
+  "temp_pv": 12.1,
+  "temp_sp": 12.0,
   "temp_evap": -2.1,
-  "hr_pv": null,
-  "hr_sp": null,
-  "has_humidity": false,
+  "hr_pv": 84.8,
+  "hr_sp": 85.0,
+  "has_humidity": true,
   "cooling": 1,
   "fan": 1,
   "defrost": 0,
@@ -61,194 +53,61 @@ A partir de este tópico base, el Maestro construye y administra automáticament
   "exhaust": 0,
   "door_closed": true,
   "kide_alarm": false,
+  "alarm_temp_high": 0,
+  "alarm_hr_low": 0,
+  "alarm_hr_high": 0,
+  "alarm_active": false,
   "comm_status": "ONLINE",
+  "comm_ok": 1,
   "rtt_ms": 18,
   "quality_pct": 100.0,
-  "ts": 1776126250,
-  "datetime": "2026-10-13 20:25:00"
+  "ts": 1792959900,
+  "datetime": "2026-10-25 20:25:00"
 }
 ```
 
-#### 2. Eventos y Alarmas en Tiempo Real de Cava
-* **Tópico:** `{base_topic}/cavas/{cava_id}/eventos`
-* **Disparo:** Inmediato al cambiar de estado (no espera al ciclo de 3s).
-* **Payload JSON:**
+Los valores reales dependen del controlador y de la configuración de cada cava. Los números de punto flotante se publican como valores JSON.
+
+### Estado de un satélite FridgeIO
+
+`{base_topic}/nodos/{node_id}/telemetria` publica `node_id`, `online`, `calidad_pct`, `rtt_ms`, `cava_a`, `cava_b`, los objetos `entradas` y `reles`, las temperaturas `temp_backup_a` y `temp_backup_b`, y `ts`.
+
+Dentro de `entradas` se publican `puerta_a`, `ack_a`, `kide_alarm_a`, `puerta_b`, `ack_b` y `kide_alarm_b`. Dentro de `reles` se publican los ocho estados, con nombres como `rele_1_verde_a` y `rele_8_sirena_b`.
+
+### Estado del maestro
+
+`{base_topic}/maestro/telemetria` incluye `dispositivo`, `uptime_sec`, `heap_free`, `cavas_totales` y `nodos_totales`.
+
+## 3. Setpoints recibidos por MQTT
+
+El maestro se suscribe a `{base_topic}/cavas/+/cmd/setpoint`. Para que la orden pueda dirigirse a una cava, el payload JSON debe incluir `cava` o `target` con su identificador.
+
+Cambiar temperatura:
+
 ```json
-{
-  "cava": "C1",
-  "evento": "ALERTA_PUERTA_ABIERTA",
-  "severidad": "WARNING",
-  "mensaje": "Puerta abierta ha superado los 90 segundos",
-  "puerta_cerrada": false,
-  "duracion_segundos": 95,
-  "ack_activo": false,
-  "ts": 1776126255
-}
+{"cava":"C3","temp_sp":12.0}
 ```
-*Eventos posibles:*
-* `PUERTA_ABIERTA` / `PUERTA_NORMALIZADA`
-* `ALARMA_PUERTA_CRITICA` (> 180s con sirena)
-* `ALARMA_TEMPERATURA_ALTA` / `TEMPERATURA_NORMALIZADA`
-* `FALLO_HARDWARE_KIDE` (contacto seco disparado)
-* `SILENCIADO_OPERADOR_ACK` (pulsador presionado en cava)
-* `PERDIDA_COMUNICACION_BUS` / `COMUNICACION_RESTABLECIDA`
 
-#### 3. Estado de Torreta de Cava
-* **Tópico:** `{base_topic}/cavas/{cava_id}/torreta`
-* **Payload JSON:**
+Cambiar humedad:
+
 ```json
-{
-  "cava": "C1",
-  "luz_verde": true,
-  "luz_amarilla": false,
-  "luz_roja": false,
-  "buzzer": false,
-  "estado": "NORMAL",
-  "valvula_solenoide_na": "ENERGIZADA_CERRADA"
-}
+{"cava":"C4","hr_sp":85.0}
 ```
 
-#### 4. Comando de Cambio de Setpoint Remoto (Desde FUXA)
-* **Tópico:** `{base_topic}/cavas/{cava_id}/cmd/setpoint`
-* **Ejemplo:** `genica/dalvi/cavas/cavas/C1/cmd/setpoint`
-* **Formato Aceptado:**
-  * Opción JSON: `{"setpoint": 3.5}` o `{"sp": 3.5}`
-  * Opción Valor Plano: `3.5`
+También se aceptan los formatos `{"cava":"C3","variable":"temp","value":12.0}` y `{"cava":"C4","variable":"hr","value":85.0}`. El maestro encola la escritura al controlador correspondiente; MQTT no confirma por sí solo que el equipo haya aplicado físicamente el cambio. Verifique la telemetría posterior y aplique los controles de autorización de la planta antes de habilitar escrituras desde SCADA.
 
----
+## 4. Configuración de FUXA
 
-### B. Tópicos de Nodos Satélites (FridgeIO)
+1. Configure en FUXA una conexión al mismo broker y puerto establecidos para FridgeControl.
+2. Use exactamente la raíz configurada en `base_topic`.
+3. Cree tags de lectura con el tópico de telemetría de la cava y el campo JSON correspondiente, por ejemplo `$.temp_pv` o `$.temp_sp`.
+4. Si va a permitir cambios de setpoint, publique JSON con el identificador de cava y uno de los formatos descritos arriba. Restringa el acceso de escritura y pruebe primero en condiciones autorizadas.
 
-#### 1. Telemetría Periódica de Nodo Satélite
-* **Tópico:** `{base_topic}/nodos/{node_id}/telemetria`
-* **Ejemplo:** `genica/dalvi/cavas/nodos/100/telemetria`
-* **Frecuencia:** Cada 3 segundos.
-* **Payload JSON:**
-```json
-{
-  "node_id": 100,
-  "online": true,
-  "calidad_bus_pct": 100.0,
-  "rtt_ms": 21,
-  "cava_a": "C1",
-  "cava_b": "C2",
-  "entradas": {
-    "puerta_cerrada_a": true,
-    "pulsador_ack_a": false,
-    "contacto_kide_a": false,
-    "puerta_cerrada_b": true,
-    "pulsador_ack_b": false,
-    "contacto_kide_b": false
-  },
-  "reles": {
-    "rele_1_verde_a": false,
-    "rele_2_amarillo_a": false,
-    "rele_3_rojo_a": false,
-    "rele_4_buzzer_a": false,
-    "rele_5_verde_b": false,
-    "rele_6_amarillo_b": false,
-    "rele_7_rojo_b": false,
-    "rele_8_buzzer_b": false
-  },
-  "sondas_1wire": {
-    "habilitado": true,
-    "temp_respaldo_a": 4.1,
-    "temp_respaldo_b": -18.2
-  },
-  "ts": 1776126250
-}
-```
+Ejemplo:
 
-#### 2. Eventos Inmediatos de Entrada Física
-* **Tópico:** `{base_topic}/nodos/{node_id}/eventos`
-* **Disparo:** Transición instantánea en optoacopladores (74HC165).
-* **Payload JSON:**
-```json
-{
-  "node_id": 100,
-  "canal": "A",
-  "cava": "C1",
-  "evento": "PULSADOR_ACK_ACCIONADO",
-  "estado": true,
-  "ts": 1776126260
-}
-```
-
-#### 3. Comando de Control Remoto de Relés / Test (Desde FUXA)
-* **Tópico:** `{base_topic}/nodos/{node_id}/cmd`
-* **Comando Lamp Test (5 segundos):**
-```json
-{
-  "action": "lamp_test",
-  "duration_sec": 5
-}
-```
-* **Comando Cancelar / Apagar Test:**
-```json
-{
-  "action": "stop_test"
-}
-```
-* **Comando Conmutar Relé Específico (5 segundos ON y luego OFF):**
-```json
-{
-  "action": "toggle_relay",
-  "relay": 1,
-  "duration_sec": 5
-}
-```
-
----
-
-### C. Tópicos del Maestro (Diagnóstico de Sistema)
-
-#### 1. Disponibilidad LWT (Last Will and Testament)
-* **Tópico:** `{base_topic}/maestro/status`
-* **Valores:** `"online"` (publicado con Retain al conectar) / `"offline"` (publicado automáticamente por el Broker si el Maestro pierde energía o Wi-Fi).
-
-#### 2. Telemetría de Infraestructura del Maestro
-* **Tópico:** `{base_topic}/maestro/telemetria`
-* **Payload JSON:**
-```json
-{
-  "dispositivo": "FridgeControl Master ESP32-S3",
-  "ip": "192.168.10.35",
-  "rssi_dbm": -58,
-  "heap_libre_bytes": 198420,
-  "uptime_segundos": 84210,
-  "cavas_totales": 12,
-  "nodos_totales": 6,
-  "nodos_online": 6,
-  "bus_calidad_promedio": 99.8
-}
-```
-
----
-
-## 4. Guía de Configuración en FUXA SCADA
-
-1. **Configurar el Dispositivo MQTT en FUXA:**
-   * En **Settings > Devices**, crear un dispositivo de tipo **MQTT**.
-   * Host: IP de tu Broker (ej. `192.168.10.10` o Broker Nexus).
-   * Puerto: `1883`.
-
-2. **Crear Tags vinculados a Cavas (Lectura de JSON):**
-   * **Tag:** `C1_Temp_PV`
-     * Address: `genica/dalvi/cavas/cavas/C1/telemetria`
-     * Type: `Number`
-     * Parser JSON Path: `$.temp_pv`
-   * **Tag:** `C1_Temp_SP`
-     * Address: `genica/dalvi/cavas/cavas/C1/telemetria`
-     * Parser JSON Path: `$.temp_sp`
-   * **Tag:** `C1_Compresor_Activo`
-     * Address: `genica/dalvi/cavas/cavas/C1/telemetria`
-     * Parser JSON Path: `$.cooling`
-   * **Tag:** `C1_Puerta_Cerrada`
-     * Address: `genica/dalvi/cavas/cavas/C1/telemetria`
-     * Parser JSON Path: `$.door_closed`
-
-3. **Crear Tag para Comando de Escritura de Setpoint desde FUXA:**
-   * **Tag:** `C1_Set_SP`
-     * Address (Publish): `genica/dalvi/cavas/cavas/C1/cmd/setpoint`
-     * Type: `Number`
-     * Payload template: `{"setpoint": {{value}}}`
+| Tag | Tópico | Campo |
+|---|---|---|
+| `C3_Temp_PV` | `{base_topic}/cavas/C3/telemetria` | `$.temp_pv` |
+| `C3_Temp_SP` | `{base_topic}/cavas/C3/telemetria` | `$.temp_sp` |
+| `C3_Online` | `{base_topic}/cavas/C3/telemetria` | `$.comm_ok` |
+| `FridgeIO_100_Online` | `{base_topic}/nodos/100/telemetria` | `$.online` |
