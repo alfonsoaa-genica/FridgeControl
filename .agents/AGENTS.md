@@ -34,3 +34,4 @@ Este archivo define las reglas de comportamiento, la arquitectura técnica y las
 
 * Las peticiones autenticadas desde `interface/src/project/api/cavas.ts` (como `setCavaSetpoint` hacia `/rest/setpoint`) **deben usar la instancia `AXIOS`** de `src/api/endpoints.ts` (`AXIOS.post('/setpoint', ...)`), la cual inyecta `Authorization: Bearer <access_token>`, evitando errores `403` cuando el usuario `admin` ya inició sesión.
 * Tras modificar `interface/`, ejecutar `npm run build` (actualiza `lib/framework/WWWData.h` en PROGMEM) y luego `pio run -e waveshare_esp32s3_relay_6ch` para generar el `firmware.bin` OTA.
+

@@ -19,6 +19,8 @@ import TranslateIcon from '@mui/icons-material/Translate';
 import CheckIcon from '@mui/icons-material/Check';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
+import ViewSidebarIcon from '@mui/icons-material/ViewSidebar';
+import ViewSidebarOutlinedIcon from '@mui/icons-material/ViewSidebarOutlined';
 import { useTranslation } from 'react-i18next';
 
 import { FeaturesContext } from '../../contexts/features';
@@ -30,9 +32,16 @@ export const DRAWER_WIDTH = 280;
 interface LayoutAppBarProps {
   title: string;
   onToggleDrawer: () => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
 }
 
-const LayoutAppBar: FC<LayoutAppBarProps> = ({ title, onToggleDrawer }) => {
+const LayoutAppBar: FC<LayoutAppBarProps> = ({
+  title,
+  onToggleDrawer,
+  sidebarCollapsed = false,
+  onToggleSidebar
+}) => {
   const { features } = useContext(FeaturesContext);
   const { mode, toggleThemeMode } = useThemeMode();
   const { t, i18n } = useTranslation();
@@ -88,8 +97,9 @@ const LayoutAppBar: FC<LayoutAppBarProps> = ({ title, onToggleDrawer }) => {
     <AppBar
       position="fixed"
       sx={{
-        width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-        ml: { md: `${DRAWER_WIDTH}px` },
+        width: sidebarCollapsed ? '100%' : { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+        ml: sidebarCollapsed ? 0 : { md: `${DRAWER_WIDTH}px` },
+        transition: 'width 0.22s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
         boxShadow: 'none',
         backgroundColor: mode === 'dark' ? '#090d16' : '#1e3a8a',
         borderBottom: mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.1)'
@@ -105,7 +115,7 @@ const LayoutAppBar: FC<LayoutAppBarProps> = ({ title, onToggleDrawer }) => {
           aria-label={t('common.open_drawer')}
           edge="start"
           onClick={onToggleDrawer}
-          sx={{ mr: 2, display: { md: 'none' } }}
+          sx={{ mr: 2, display: sidebarCollapsed ? 'inline-flex' : { md: 'none' } }}
         >
           <MenuIcon />
         </IconButton>
@@ -114,6 +124,39 @@ const LayoutAppBar: FC<LayoutAppBarProps> = ({ title, onToggleDrawer }) => {
         </Typography>
 
         <Box flexGrow={1} />
+
+        {/* Botón de Colapso / Expansión del Menú Lateral (Maximizar Espacio Horizontal) */}
+        {onToggleSidebar && (
+          <Tooltip title={sidebarCollapsed ? 'Fijar Menú Lateral' : 'Ocultar Menú Lateral (Maximizar Pantalla)'}>
+            <IconButton
+              onClick={onToggleSidebar}
+              color="inherit"
+              size="small"
+              sx={{
+                mr: 1.5,
+                p: 0.8,
+                borderRadius: '8px',
+                backgroundColor: mode === 'dark'
+                  ? (sidebarCollapsed ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.08)')
+                  : (sidebarCollapsed ? 'rgba(255, 255, 255, 0.35)' : 'rgba(255, 255, 255, 0.18)'),
+                border: mode === 'dark'
+                  ? (sidebarCollapsed ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(255, 255, 255, 0.15)')
+                  : (sidebarCollapsed ? '1px solid rgba(255, 255, 255, 0.6)' : '1px solid rgba(255, 255, 255, 0.35)'),
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  backgroundColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.28)',
+                  transform: 'scale(1.05)'
+                }
+              }}
+            >
+              {sidebarCollapsed ? (
+                <ViewSidebarIcon sx={{ fontSize: 20, color: mode === 'dark' ? '#38bdf8' : '#ffffff' }} />
+              ) : (
+                <ViewSidebarOutlinedIcon sx={{ fontSize: 20, color: '#ffffff' }} />
+              )}
+            </IconButton>
+          </Tooltip>
+        )}
 
         {/* Conmutador de Idioma (ES / EN) */}
         <Tooltip title={t('common.SELECT_LANGUAGE')}>
