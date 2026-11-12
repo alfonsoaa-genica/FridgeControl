@@ -18,12 +18,12 @@ const ProjectMenu: FC = () => {
 
   return (
     <List>
-      <LayoutMenuItem icon={AcUnitIcon} label={t('cavas.liveView', 'Cavas en Vivo')} to={`/${PROJECT_PATH}/dashboard`}/>
-      <LayoutMenuItem icon={KitchenIcon} label={t('cavas.configTitle', 'Mantenimiento Cavas')} to={`/${PROJECT_PATH}/cavas-setup`} disabled={!isAdmin}/>
-      <LayoutMenuItem icon={MemoryIcon} label={t('cavas.auxiliaryTitle', 'Equipos Auxiliares')} to={`/${PROJECT_PATH}/auxiliary-equipment`}/>
-      <LayoutMenuItem icon={NotificationsActiveIcon} label={t('cavas.alarmsTitle', 'Alarmas ISA-18.2')} to={`/${PROJECT_PATH}/alarms`} disabled={!isAdmin}/>
-      <LayoutMenuItem icon={HistoryIcon} label="Auditoría de Operaciones" to={`/${PROJECT_PATH}/audit`} disabled={!isAdmin}/>
-      <LayoutMenuItem icon={SettingsEthernetIcon} label={t('cavas.diagnostic', 'Diagnóstico Modbus')} to={`/${PROJECT_PATH}/diagnostic`}/>
+      <LayoutMenuItem icon={AcUnitIcon} label={t('cavas.liveView', 'Cavas en Vivo')} to={`/${PROJECT_PATH}/dashboard`} />
+      <LayoutMenuItem icon={KitchenIcon} label={t('cavas.configTitle', 'Mantenimiento Cavas')} to={`/${PROJECT_PATH}/cavas-setup`} disabled={!isAdmin} />
+      <LayoutMenuItem icon={MemoryIcon} label={t('cavas.auxiliaryTitle', 'Equipos Auxiliares')} to={`/${PROJECT_PATH}/auxiliary-equipment`} />
+      <LayoutMenuItem icon={NotificationsActiveIcon} label={t('cavas.alarmsTitle', 'Alarmas ISA-18.2')} to={`/${PROJECT_PATH}/alarms`} disabled={!isAdmin} />
+      <LayoutMenuItem icon={HistoryIcon} label={t('cavas.auditTitle', 'Auditoría de Operaciones')} to={`/${PROJECT_PATH}/audit`} disabled={!isAdmin} />
+      <LayoutMenuItem icon={SettingsEthernetIcon} label={t('cavas.diagnostic', 'Diagnóstico Modbus')} to={`/${PROJECT_PATH}/diagnostic`} />
     </List>
   );
 };
