@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { AXIOS } from '../../api/endpoints';
 import { CavaState, DiagnosticStat, DiscoveredSlave, PingResponse, SignalingNodeData, TrendPoint } from '../types/cavas';
 
 export const fetchCavas = async (): Promise<CavaState[]> => {
@@ -31,7 +32,7 @@ export const setCavaSetpoint = async (
   value: number,
   pin?: string
 ): Promise<{ success: boolean; message?: string }> => {
-  const res = await axios.post('/rest/setpoint', { cava, variable, value, pin });
+  const res = await AXIOS.post('/setpoint', { cava, variable, value, pin });
   return res.data;
 };
 
