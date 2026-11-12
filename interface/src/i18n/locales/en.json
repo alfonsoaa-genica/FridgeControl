@@ -1,4 +1,20 @@
 {
+  "doorStats": {
+    "title": "Door openings and response — last 24 hours",
+    "openTotal": "Observed open time",
+    "coverage": "Period coverage",
+    "average": "Average response time",
+    "counts": "Warnings: {{warnings}} · Attended: {{attended}} · Closed without attention: {{unattended}} · Pending: {{pending}} · Incomplete data: {{incomplete}}",
+    "offline": "No current data from the auxiliary or event firmware unavailable. Missing periods are not counted as closed.",
+    "error": "Unable to load history. Check the device clock, storage and connection.",
+    "timeline": "Door timeline in 10-second intervals",
+    "legend": "Orange: open · Green: closed · Gray: unknown. Scroll horizontally for 24 hours; each column represents 10 seconds. Times use the browser's local zone.",
+    "bucket": "Open {{open}} s; valid data {{known}} s of 10 s",
+    "recentEvents": "Recent events",
+    "warning": "Yellow warning",
+    "attention": "First attention button press",
+    "note": "Response is measured from the yellow warning to the first button press. This is not necessarily acknowledgement of the critical alarm. Totals are partial when coverage is below 100%."
+  },
   "auth": {
     "sign_in": "Sign In",
     "username": "Username",
@@ -342,7 +358,6 @@
     "title": "System",
     "tabs": {
       "status": "System Status",
-      "ota": "OTA Settings",
       "upload": "Upload Firmware",
       "uploadfs": " Upload FileSystem",
       "language": "Language",
@@ -377,11 +392,6 @@
     "errors": {
       "restart_failed": "Error trying to restart the device",
       "factory_reset_failed": "Error trying to factory reset"
-    },
-    "ota": {
-      "enable_label": "Enable OTA updates?",
-      "port_label": "Port",
-      "password_label": "Update Password"
     },
     "upload": {
       "error_title": "Application Error",

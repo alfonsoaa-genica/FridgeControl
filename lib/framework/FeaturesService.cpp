@@ -29,11 +29,7 @@ void FeaturesService::features(AsyncWebServerRequest* request) {
 #else
   root["ntp"] = false;
 #endif
-#if FT_ENABLED(FT_OTA)
-  root["ota"] = true;
-#else
-  root["ota"] = false;
-#endif
+  root["ota"] = false;  // Compatibilidad con interfaces anteriores.
 #if FT_ENABLED(FT_UPLOAD_FIRMWARE)
   root["upload_firmware"] = true;
 #else

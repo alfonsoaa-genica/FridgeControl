@@ -3,7 +3,6 @@ export interface Features {
   security: boolean;
   mqtt: boolean;
   ntp: boolean;
-  ota: boolean;
   upload_firmware: boolean;
   upload_filesystem: boolean;
   use_language: boolean;

@@ -124,3 +124,9 @@ enum DiagnosticInputRegister {
   REG_DIAG_1WIRE_DEVICE_COUNT =
       9 // 30010: Cantidad de sensores DS18B20 detectados
 };
+
+// Instantánea de eventos locales; los tiempos son uptime, no hora UTC.
+#define REG_DOOR_EVENTS_START 10
+#define DOOR_EVENTS_MAGIC 0xD501
+#define DOOR_EVENTS_HEADER_REGISTERS 7
+#define DOOR_EVENT_REGISTERS 4

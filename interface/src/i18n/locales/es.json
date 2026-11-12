@@ -1,4 +1,20 @@
 {
+  "doorStats": {
+    "title": "Apertura de puerta y atención — últimas 24 horas",
+    "openTotal": "Tiempo abierto observado",
+    "coverage": "Cobertura del período",
+    "average": "Tiempo medio de atención",
+    "counts": "Advertencias: {{warnings}} · Atendidas: {{attended}} · Cerradas sin atención: {{unattended}} · Pendientes: {{pending}} · Datos incompletos: {{incomplete}}",
+    "offline": "Sin datos actuales del auxiliar o firmware de eventos no disponible. Los períodos sin información no se cuentan como puerta cerrada.",
+    "error": "No se pudo consultar el historial. Verifique la hora del equipo, el almacenamiento y la conexión.",
+    "timeline": "Línea de tiempo de puerta en intervalos de 10 segundos",
+    "legend": "Naranja: abierta · Verde: cerrada · Gris: sin información. Deslice horizontalmente para ver 24 horas; cada columna representa 10 segundos. Hora local del navegador.",
+    "bucket": "Abierta {{open}} s; datos válidos {{known}} s de 10 s",
+    "recentEvents": "Eventos recientes",
+    "warning": "Advertencia amarilla",
+    "attention": "Primera pulsación de atención",
+    "note": "La atención se mide desde la advertencia amarilla hasta la primera pulsación. No implica necesariamente reconocimiento de la alarma crítica. Los totales son parciales cuando la cobertura es inferior al 100 %."
+  },
   "auth": {
     "sign_in": "Iniciar Sesión",
     "username": "Usuario",
@@ -347,7 +363,6 @@
     "title": "Sistema",
     "tabs": {
       "status": "Estado del Sistema",
-      "ota": "Ajustes OTA",
       "upload": "Cargar Firmware",
       "uploadfs": "Cargar Sistema de Archivos",
       "language": "Idioma",
@@ -382,11 +397,6 @@
     "errors": {
       "restart_failed": "Error al intentar reiniciar el dispositivo",
       "factory_reset_failed": "Error al intentar restaurar de fábrica"
-    },
-    "ota": {
-      "enable_label": "¿Habilitar actualizaciones OTA?",
-      "port_label": "Puerto",
-      "password_label": "Contraseña de actualización"
     },
     "upload": {
       "error_title": "Error de Aplicación",

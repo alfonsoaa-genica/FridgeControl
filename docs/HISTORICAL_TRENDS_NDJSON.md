@@ -56,6 +56,51 @@ La función `fetchCavaHistory` solicita el flujo como texto plano, divide las l�
 
 ## 3. Documentación Funcional (Experiencia de Operador)
 
+### Estadísticas de puerta y atención
+
+La vista ampliada de cada cava incluye una línea de tiempo móvil de 24 horas
+dividida en 8.640 intervalos de 10 segundos. El maestro recibe eventos locales
+del FridgeIO asociado y guarda un historial separado del de temperatura en
+LittleFS, como NDJSON. Cada línea contiene `ts` (milisegundos UTC desde Unix
+epoch) y `type` (`open`, `closed`, `warning`, `attention` o `unknown`):
+
+```json
+{"ts":1794500000000,"type":"warning"}
+{"ts":1794500030000,"type":"attention"}
+```
+
+El maestro calcula la fecha a partir de su reloj y del uptime reportado por
+FridgeIO. No registra eventos fechados mientras el reloj del maestro no sea
+válido; la fecha reconstruida tiene una incertidumbre por el tiempo de
+comunicación Modbus. La interfaz presenta horas locales del navegador.
+
+El gráfico distingue tiempo abierto, cerrado y desconocido; el total es el
+tiempo abierto **observado**, no una estimación de los intervalos desconocidos.
+La cobertura indica qué proporción de las 24 horas tiene datos válidos. El
+promedio se calcula entre advertencia amarilla y primera pulsación física, con
+los eventos de atención ocurridos en la ventana. Pulsar durante la advertencia
+no implica que la alarma crítica haya sido reconocida. Los episodios sin
+atención, pendientes y con datos incompletos se muestran por separado.
+
+El satélite mantiene los últimos 12 eventos entre ambos canales; reinicios o
+desbordamientos pueden producir huecos. El maestro guarda puntos de continuidad
+cada dos minutos y marca como desconocidas las interrupciones detectadas. Tras
+un corte repentino, el tiempo desde el último punto guardado puede quedar sin
+conocer. El historial de cada cava rota entre dos segmentos de hasta 32 KiB;
+con actividad intensa puede retener menos de 24 horas y se reflejará en la
+cobertura. Un satélite sin la extensión de eventos no proporciona estadísticas.
+
+Consulta técnica: `GET /rest/door-history?cava=C3&part=old` y
+`GET /rest/door-history?cava=C3&part=current` devuelven respectivamente los
+segmentos anterior y actual en `application/x-ndjson`. El endpoint
+`GET /rest/door-history/status?cava=C3` devuelve hora UTC y disponibilidad del
+auxiliar. Errores de reloj o almacenamiento se notifican y no se presentan
+como datos válidos.
+
+La tendencia térmica sigue siendo independiente. Aunque su configuración
+documenta 288 puntos a 5 minutos, el muestreador actual usa 30 segundos y ese
+búfer, cuando está lleno, cubre aproximadamente 2 h 24 min.
+
 ### 3.1. Acceso al Modo Enfoque (Zoom de Cava)
 * En la pantalla principal **Cavas en Vivo** (`/cavas/dashboard`), cada tarjeta de cava dispone de un botón de **Pantalla Completa / Enfoque** (`FocusIcon`).
 * Al hacer clic, se abre una ventana modal de alto contraste diseñada especialmente para terminales táctiles industriales y pantallas móviles de 6 pulgadas.

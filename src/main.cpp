@@ -22,6 +22,7 @@
 #include "FileManagerService.h"
 #include "AuditService.h"
 #include "ModbusEngine.h"
+#include "DoorHistoryService.h"
 
 // Servidor Web y Framework ESP8266React
 AsyncWebServer server(80);
@@ -58,6 +59,7 @@ void setup() {
     // 2. Inicializar motor Modbus RTU Master determinista
     modbusEngine.begin();
     fridgeSettingsService.begin();
+    doorHistory.begin(esp8266React.getFS());
     auditService.begin();
 
     // 3. Conectar callbacks reactivos de auto-descubrimiento en tiempo real

@@ -29,9 +29,3 @@ export interface ESP8266SystemStatus extends ESPSystemStatus {
 }
 
 export type SystemStatus = ESP8266SystemStatus | ESP32SystemStatus;
-
-export interface OTASettings {
-  enabled: boolean;
-  port: number;
-  password: string;
-}

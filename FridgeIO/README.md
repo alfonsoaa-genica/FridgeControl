@@ -114,6 +114,32 @@ Permite comisionar el módulo desde el Gateway o desde una laptop con conversor 
 
 Las temperaturas y el diagnóstico se leen mediante **FC04 (Read Input Registers)**. El valor se redondea a dos decimales para transmitirlo como entero con signo; la resolución física del DS18B20 sigue dependiendo de su configuración interna.
 
+#### Instantánea de eventos de puerta
+
+FridgeIO publica los últimos 12 eventos de ambos canales en RAM. La instantánea
+se lee con FC04 desde el offset 10, en una sola lectura de 55 registros:
+
+| Offset | Contenido |
+| :---: | :--- |
+| 10 | Identificador de formato `0xD501`. |
+| 11–12 | Identificador aleatorio del arranque, palabra alta primero. |
+| 13–14 | Uptime de la instantánea, en milisegundos, palabra alta primero. |
+| 15 | Secuencia del último evento, módulo 65536. |
+| 16 | Cantidad de eventos válidos, de 0 a 12. |
+| 17–64 | Hasta 12 eventos, del más antiguo al más reciente, cuatro registros por evento. |
+
+Cada evento contiene secuencia, uptime en milisegundos (palabras alta y baja)
+y canal/tipo (`canal << 8 | tipo`). El canal es 0 para A o 1 para B; los tipos
+son 1 cerrado, 2 abierto, 3 advertencia y 4 primera pulsación durante la
+advertencia. La primera lectura estable de cada canal genera un evento de estado.
+Los eventos se pierden al reiniciar el satélite y los más antiguos se sobrescriben
+al llenarse el búfer. La secuencia y el identificador de arranque permiten detectar
+pérdidas y reinicios.
+
+**Implementación en curso:** el maestro aún no consume estos registros ni los
+convierte a fecha y hora UTC mediante NTP. Todavía no existen las estadísticas
+de puerta de 24 horas ni el promedio de atención en la interfaz.
+
 El FridgeIO ejecuta localmente la temporización de puerta, el reconocimiento ACK y la salida de relés. El Maestro envía por coils 11–14 las banderas de alarma de proceso y NOCOMM, y actualiza los retardos en holding registers 6–9. ACK silencia el buzzer y deja fija la luz de la alarma reconocida hasta que el estado de alarma recibido se normalice.
 
 ---

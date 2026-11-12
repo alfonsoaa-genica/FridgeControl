@@ -1,5 +1,6 @@
 .pio
 .vscode/
+Test/
 interface/node_modules/
 interface/dist/
 data/config/wifiSettings.json

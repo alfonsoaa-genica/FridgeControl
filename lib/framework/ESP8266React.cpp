@@ -12,9 +12,6 @@ ESP8266React::ESP8266React(AsyncWebServer* server) :
     _ntpSettingsService(server, &ESPFS, &_securitySettingsService),
     _ntpStatus(server, &_securitySettingsService),
 #endif
-#if FT_ENABLED(FT_OTA)
-    _otaSettingsService(server, &ESPFS, &_securitySettingsService),
-#endif
 #if FT_ENABLED(FT_UPLOAD_FIRMWARE)
     _uploadFirmwareService(server, &_securitySettingsService),
 #endif
@@ -138,9 +135,6 @@ void ESP8266React::begin() {
 #if FT_ENABLED(FT_NTP)
   _ntpSettingsService.begin();
 #endif
-#if FT_ENABLED(FT_OTA)
-  _otaSettingsService.begin();
-#endif
 #if FT_ENABLED(FT_MQTT)
   _mqttSettingsService.begin();
 #endif
@@ -152,9 +146,6 @@ void ESP8266React::begin() {
 void ESP8266React::loop() {
   _wifiSettingsService.loop();
   _apSettingsService.loop();
-#if FT_ENABLED(FT_OTA)
-  _otaSettingsService.loop();
-#endif
 #if FT_ENABLED(FT_MQTT)
   _mqttSettingsService.loop();
 #endif

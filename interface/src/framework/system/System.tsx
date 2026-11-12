@@ -10,7 +10,6 @@ import { FeaturesContext } from '../../contexts/features';
 import UploadFSForm from './UploadFSForm';
 import UploadFirmwareForm from './UploadFirmwareForm';
 import SystemStatusForm from './SystemStatusForm';
-import OTASettingsForm from './OTASettingsForm';
 import LanguageSettingsForm from '../../project/LanguageSettingsForm';
 import FileManager from '../system/FileManager';
 
@@ -30,13 +29,6 @@ const System: FC = () => {
           value="status"
           label={t('system.tabs.status')}
         />
-        {features.ota && (
-          <Tab
-            value="ota"
-            label={t('system.tabs.ota')}
-            disabled={!me.admin}
-          />
-        )}
         {features.upload_firmware && (
           <Tab
             value="upload"
@@ -57,17 +49,6 @@ const System: FC = () => {
         <Route path="status" element={<SystemStatusForm />} />
         <Route path="filemgr" element={<FileManager />} />
         <Route path="language" element={<LanguageSettingsForm />} />
-        {features.ota && (
-          <Route
-            path="ota"
-            element={
-              <RequireAdmin>
-                <OTASettingsForm />
-              </RequireAdmin>
-            }
-          />
-        )}
-
         {features.upload_filesystem && (
           <Route
             path="uploadfs"

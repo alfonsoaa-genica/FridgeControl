@@ -64,16 +64,6 @@
 #define FACTORY_NTP_SERVER "pool.ntp.org"
 #endif
 
-#ifndef FACTORY_OTA_PORT
-#define FACTORY_OTA_PORT 8266
-#endif
-#ifndef FACTORY_OTA_PASSWORD
-#define FACTORY_OTA_PASSWORD "fridgecontrol"
-#endif
-#ifndef FACTORY_OTA_ENABLED
-#define FACTORY_OTA_ENABLED true
-#endif
-
 #ifndef FACTORY_MQTT_ENABLED
 #define FACTORY_MQTT_ENABLED true
 #endif

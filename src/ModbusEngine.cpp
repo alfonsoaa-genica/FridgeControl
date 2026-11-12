@@ -1,4 +1,6 @@
 #include "ModbusEngine.h"
+#include "DoorHistoryService.h"
+#include "DoorHistoryProtocol.h"
 #include <time.h>
 
 ModbusEngine modbusEngine;
@@ -178,6 +180,7 @@ bool ModbusEngine::queueWriteSetpointHR(const char* cavaId, float hr_sp) {
 }
 
 void ModbusEngine::update() {
+    doorHistory.tick();
     if (_scanTarget != SCAN_TARGET_NONE) {
         performScanStep();
         updateAlarmAndSignalingOutputs();
@@ -347,6 +350,14 @@ void ModbusEngine::pollSignalingNodes() {
             _fridgeIOBusDiag.recordTimeout();
         }
         node.online = false;
+        doorHistory.unavailable(node);
+    }
+
+    if (node.online) {
+        const uint8_t eventResult = _traceFridgeIO.execute([&]() {
+            return _nodeFridgeIO.readInputRegisters(10, DoorHistoryProtocol::words);
+        });
+        doorHistory.poll(_nodeFridgeIO, node, eventResult);
     }
 
     if (node.online) {

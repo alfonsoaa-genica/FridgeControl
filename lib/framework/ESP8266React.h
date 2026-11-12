@@ -20,7 +20,6 @@
 #include <MqttStatus.h>
 #include <NTPSettingsService.h>
 #include <NTPStatus.h>
-#include <OTASettingsService.h>
 #include <UploadFirmwareService.h>
 #include <UploadFSService.h>
 #include <RestartService.h>
@@ -74,12 +73,6 @@ class ESP8266React {
   }
 #endif
 
-#if FT_ENABLED(FT_OTA)
-  StatefulService<OTASettings>* getOTASettingsService() {
-    return &_otaSettingsService;
-  }
-#endif
-
 #if FT_ENABLED(FT_MQTT)
   StatefulService<MqttSettings>* getMqttSettingsService() {
     return &_mqttSettingsService;
@@ -105,9 +98,6 @@ class ESP8266React {
 #if FT_ENABLED(FT_NTP)
   NTPSettingsService _ntpSettingsService;
   NTPStatus _ntpStatus;
-#endif
-#if FT_ENABLED(FT_OTA)
-  OTASettingsService _otaSettingsService;
 #endif
 #if FT_ENABLED(FT_UPLOAD_FIRMWARE)
   UploadFirmwareService _uploadFirmwareService;

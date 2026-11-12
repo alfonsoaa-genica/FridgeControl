@@ -5,6 +5,7 @@
 #include <DallasTemperature.h>
 #include <math.h>
 #include "Config.h"
+#include "DoorEvents.h"
 
 // ============================================================================
 // Proyecto: FridgeIO - Satélite Industrial Modbus RTU
@@ -28,6 +29,8 @@ bool acknowledgedComm[2] = {false, false};
 bool previousAckInput[2] = {false, false};
 bool doorStateInitialized[2] = {false, false};
 uint32_t doorOpenSince[2] = {0, 0};
+DoorEvents doorEvents;
+uint32_t doorEventsBootId = 0;
 bool relayTestActive[8] = {false};
 uint32_t relayTestEndTime[8] = {0};
 uint16_t relayOutputMask = 0;
@@ -40,7 +43,8 @@ bool lampTestActive = false;
 bool coils[23] = {false};            // Physical outputs, alarm states, and test commands
 bool discreteInputs[8] = {false};    // 8 Entradas digitales (Switches, ACK, Alarmas Kide)
 uint16_t holdingRegisters[10] = {0}; // Administración y temporizadores de puerta por canal
-uint16_t inputRegisters[10] = {0};   // Registros de diagnóstico, temperaturas y estado 1-Wire
+uint16_t inputRegisters[REG_DOOR_EVENTS_START + DOOR_EVENTS_HEADER_REGISTERS +
+                        DoorEvents::capacity * DOOR_EVENT_REGISTERS] = {0};
 
 // Instancia del esclavo Modbus RTU sobre Serial (UART0) con pin DE en GPIO 21
 ModbusRTUSlave modbus(Serial, PIN_RS485_DE);
@@ -126,9 +130,19 @@ void loadConfigFromNVS() {
         prefs.end();
 
         if (activeSlaveId < 1 || activeSlaveId > 247) activeSlaveId = DEFAULT_SLAVE_ID;
-        if (bCode == 1) activeBaudrate = 19200;
-        else if (bCode == 2) activeBaudrate = 38400;
-        else activeBaudrate = 9600;
+        
+        switch (bCode) {
+            case 1:
+                activeBaudrate = 19200;
+                break;
+            case 2:
+                activeBaudrate = 38400;
+                break;
+            default:
+                activeBaudrate = 9600;
+                break;
+        }
+
     } else {
         activeSlaveId = DEFAULT_SLAVE_ID;
         activeBaudrate = DEFAULT_BAUDRATE;
@@ -230,7 +244,8 @@ void setup() {
     modbus.configureCoils(coils, 23);
     modbus.configureDiscreteInputs(discreteInputs, 8);
     modbus.configureHoldingRegisters(holdingRegisters, 10);
-    modbus.configureInputRegisters(inputRegisters, 10);
+    modbus.configureInputRegisters(inputRegisters, sizeof(inputRegisters) / sizeof(inputRegisters[0]));
+    doorEventsBootId = esp_random();
 
     // Iniciar esclavo Modbus
     modbus.begin(activeSlaveId, activeBaudrate);
@@ -244,7 +259,7 @@ void setup() {
 void loop() {
     uint32_t now = millis();
 
-    // 0. Latido visual del microcontrolador (Heartbeat LED)
+    // 0. Latido visual del microcontrolador (Heartbeat LED 500mS)
     if (now - lastHeartbeatTime >= HEARTBEAT_INTERVAL_MS) {
         lastHeartbeatTime = now;
         heartbeatState = !heartbeatState;
@@ -254,9 +269,10 @@ void loop() {
     uint8_t rawInputByte = readDigitalInputsRaw();
     if (rawInputByte != lastRawInputs) {
         lastDebounceTime = now;
-        lastRawInputs = rawInputByte;
+        lastRawInputs    = rawInputByte;
     }
 
+    // Retardo para el filtro antirrebote (Debounce 15mS)
     if ((now - lastDebounceTime) >= DEBOUNCE_DELAY_MS) {
         // En la placa ES32D26, las entradas optoacopladas NPN son activas en LOW (0 = Entrada activa a masa)
         // Invertimos la lógica para que en Modbus: 1 = Entrada activa / Contacto cerrado
@@ -317,12 +333,14 @@ void loop() {
 
     // 4. Ciclo de lectura 1-Wire asíncrono no bloqueante (DS18B20 en GPIO 4)
     if (activeEnable1Wire) {
-        if (!conversionInProgress && (now - last1WireCycleTime >= 2000)) {
+        // Peticion de lectura de temperaturas 1-Wire (DS18B20) cada 2 segundos
+        if (!conversionInProgress && (now - last1WireCycleTime >= 2000)) { 
             sensors.requestTemperatures();
             conversionInProgress = true;
             last1WireConversionTime = now;
             last1WireCycleTime = now;
-        } else if (conversionInProgress && (now - last1WireConversionTime >= 750)) {
+        } else // Lectura de temperaturas después de la conversión cada 750 mS
+          if (conversionInProgress && (now - last1WireConversionTime >= 750)) {
             conversionInProgress = false;
             float tA = sensors.getTempCByIndex(0);
             float tB = sensors.getTempCByIndex(1);
@@ -418,6 +436,10 @@ void loop() {
         const bool doorWarning = !doorClosed[channel] && doorDurationSec >= graceSec;
         const bool doorCritical = !doorClosed[channel] && doorDurationSec >= criticalSec;
 
+        if ((now - lastDebounceTime) >= DEBOUNCE_DELAY_MS) {
+            doorEvents.update(channel, doorClosed[channel], ackInput[channel], doorWarning, now);
+        }
+
         if (ackInput[channel] && !previousAckInput[channel]) {
             if (doorCritical) acknowledgedDoor[channel] = true;
             if (processAlarm[channel]) acknowledgedProcess[channel] = true;
@@ -469,6 +491,23 @@ void loop() {
     inputRegisters[REG_DIAG_LAST_COMM_AGO_MS] = (uint16_t)min((uint32_t)65535, (now - lastMasterPollTime));
     inputRegisters[REG_DIAG_FIRMWARE_VERSION] = 100; // v1.0.0
     inputRegisters[REG_DIAG_1WIRE_ENABLED] = activeEnable1Wire ? 1 : 0;
+
+    inputRegisters[REG_DOOR_EVENTS_START] = DOOR_EVENTS_MAGIC;
+    inputRegisters[REG_DOOR_EVENTS_START + 1] = (uint16_t)(doorEventsBootId >> 16);
+    inputRegisters[REG_DOOR_EVENTS_START + 2] = (uint16_t)doorEventsBootId;
+    inputRegisters[REG_DOOR_EVENTS_START + 3] = (uint16_t)(now >> 16);
+    inputRegisters[REG_DOOR_EVENTS_START + 4] = (uint16_t)now;
+    inputRegisters[REG_DOOR_EVENTS_START + 5] = doorEvents.latestSequence();
+    inputRegisters[REG_DOOR_EVENTS_START + 6] = doorEvents.size();
+    for (uint8_t i = 0; i < doorEvents.size(); i++) {
+        const DoorEvents::Event& event = doorEvents.at(i);
+        const uint8_t offset = REG_DOOR_EVENTS_START + DOOR_EVENTS_HEADER_REGISTERS +
+                               i * DOOR_EVENT_REGISTERS;
+        inputRegisters[offset] = event.sequence;
+        inputRegisters[offset + 1] = (uint16_t)(event.uptimeMs >> 16);
+        inputRegisters[offset + 2] = (uint16_t)event.uptimeMs;
+        inputRegisters[offset + 3] = ((uint16_t)event.channel << 8) | event.type;
+    }
 
     // 9. Atender comandos de gestión administrativa remota (Guardar NVS, Reboot)
     checkAdministrativeCommands();

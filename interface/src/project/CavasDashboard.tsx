@@ -50,6 +50,7 @@ import { CavaState, TrendPoint } from './types/cavas';
 import useInterval from '../utils/useInterval';
 import { useLayoutTitle } from '../components/layout/context';
 import { AuthenticatedContext } from '../contexts/authentication';
+import { DoorStatistics } from './DoorStatistics';
 
 export const CavasDashboard: React.FC = () => {
   const theme = useTheme();
@@ -633,6 +634,8 @@ export const CavasDashboard: React.FC = () => {
                   </Grid>
                 )}
               </Grid>
+
+              <DoorStatistics key={selectedCava.id} cavaId={selectedCava.id} />
 
               {/* Gráfica de Tendencia Térmica 24h */}
               <Box sx={{ mt: 3 }}>

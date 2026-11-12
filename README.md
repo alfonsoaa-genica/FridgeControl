@@ -107,6 +107,8 @@ pio run -e waveshare_esp32s3_relay_6ch -t uploadfs --upload-port COM24
 
 En el entorno Waveshare, la SPA se sirve desde `WWWData.h` integrado en el firmware (`PROGMEM_WWW=1`). Por eso, para actualizar la interfaz hay que compilar y cargar `firmware.bin`; cargar solo `littlefs.bin` no cambia las pantallas. La página inicial se sirve con cabeceras que impiden reutilizarla desde caché. LittleFS sigue alojando la configuración y los datos locales del sistema.
 
+El mantenimiento remoto usa las cargas HTTP de firmware y filesystem de la sección Sistema, disponibles para administradores. Se eliminó el servicio independiente ArduinoOTA; las particiones de actualización se conservan para la carga HTTP de firmware.
+
 ### Para compilar y subir el Esclavo Satélite `FridgeIO` (eletechsup ES32D26):
 ```powershell
 pio run -d FridgeIO -t upload --upload-port COM20

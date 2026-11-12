@@ -23,11 +23,6 @@
 #define FT_NTP 0
 #endif
 
-// ota feature (deshabilitado por defecto a menos que se defina en features.ini)
-#ifndef FT_OTA
-#define FT_OTA 0
-#endif
-
 // upload firmware feature (deshabilitado por defecto a menos que se defina en features.ini)
 #ifndef FT_UPLOAD_FIRMWARE
 #define FT_UPLOAD_FIRMWARE 0

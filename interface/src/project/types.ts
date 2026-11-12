@@ -10,7 +10,6 @@ export interface LightMqttSettings {
 
 export enum SystemTab {
   Status = 'status',
-  OTA = 'ota',
   Upload = 'upload',
   Language = 'language' // <-- Añade esta línea
 }

@@ -4,6 +4,7 @@
 #include <time.h>
 #include "ModbusEngine.h"
 #include "AuditService.h"
+#include "DoorHistoryService.h"
 
 FridgeApiService::FridgeApiService(AsyncWebServer* server, SecurityManager* securityManager, FridgeSettingsService* settingsService)
     : _server(server), _securityManager(securityManager), _settingsService(settingsService),
@@ -11,6 +12,7 @@ FridgeApiService::FridgeApiService(AsyncWebServer* server, SecurityManager* secu
 }
 
 void FridgeApiService::begin() {
+    doorHistory.registerEndpoints(_server, _settingsService);
     modbusEngine.setTraceCallback([this](const char* bus, const char* direction, const uint8_t* frame, size_t length, bool overflow) {
         broadcastModbusTrace(bus, direction, frame, length, overflow);
     });

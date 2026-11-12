@@ -6,6 +6,81 @@
 
 ---
 
+## Continuación pendiente: estadísticas de puertas — 12 de noviembre de 2026
+
+**Estado: implementación no desplegada en el maestro.** El usuario retomó el
+trabajo tras atender la carga del auxiliar; falta validar ambos equipos juntos
+en banco.
+
+### Objetivo acordado
+
+* Por cada cava, visualizar en su ficha una línea de tiempo móvil de las últimas
+  24 horas, con resolución de 10 segundos y el tiempo total de puerta abierta.
+* Medir el tiempo desde la aparición de la **advertencia amarilla** de puerta
+  hasta la primera pulsación física del botón ACK. Mostrar el promedio de
+  atención de 24 horas, la cantidad de eventos incluidos y los episodios
+  pendientes o cerrados sin pulsación.
+* Registrar los eventos con estampa UTC usando el reloj del maestro
+  sincronizado por NTP cuando esté disponible; presentar la hora local en la
+  interfaz. Si no puede determinarse la fecha con confianza, indicarlo en vez de
+  inventarla. La comunicación perdida debe representarse como desconocida, no
+  como puerta cerrada.
+* No cambiar por ahora la señalización ni la sirena. Una pulsación durante la
+  advertencia puede contabilizarse como atención, aunque FridgeIO solo acepta
+  actualmente el reconocimiento de puerta en la etapa crítica. Distinguir la
+  primera pulsación del reconocimiento efectivo. La opción futura «Activar
+  sirena con advertencia amarilla» queda sujeta a evaluación en planta y no
+  forma parte de la implementación actual.
+
+### Avance realizado
+
+* FridgeIO registra localmente cambios de puerta, comienzo de advertencia y
+  primera pulsación durante la advertencia para ambos canales, sin alterar la
+  lógica existente de sirena y ACK. La captura local evita depender del sondeo
+  del maestro para detectar pulsaciones breves.
+* La instantánea Modbus FC04 conserva **hasta 12 eventos en RAM entre ambos
+  canales**, con secuencia, canal, tipo y tiempo de funcionamiento en
+  milisegundos; incluye identificador de arranque. Los eventos antiguos se
+  sobrescriben y el reinicio del satélite borra el búfer. El formato se detalla
+  en [FridgeIO/README.md](../FridgeIO/README.md).
+* FridgeIO compiló con `pio run -d FridgeIO` y pasó la prueba local de eventos,
+  pulsaciones y rotación del búfer. La prueba no verifica el hardware.
+* El maestro consulta el búfer del auxiliar, asocia canales a cavas y guarda
+  eventos fechados en UTC como NDJSON en LittleFS, con dos segmentos rotativos
+  por cava. La interfaz presenta los intervalos, cobertura, tiempo abierto y
+  atención. Pasaron las pruebas del protocolo y del cálculo de estadísticas, la
+  compilación de la interfaz y del maestro con interfaz embebida. Una prueba
+  visual con datos simulados mostró 60 s de apertura y 30 s de atención;
+  falta comprobar la comunicación, persistencia y visualización en banco.
+* El reloj se obtiene del sistema del maestro, sincronizado mediante NTP cuando
+  está disponible. Sin hora válida no se fechan eventos. Reinicios, pérdidas
+  de comunicación o del búfer y actividad intensa pueden reducir la cobertura.
+* Se eliminó el servicio independiente ArduinoOTA y su configuración web.
+  Continúan las cargas HTTP de firmware y filesystem para administradores;
+  se conservan las particiones necesarias para actualizar firmware por HTTP.
+  La interfaz y el firmware maestro compilaron; las pantallas de carga se
+  comprobaron con datos simulados, no mediante una carga real en hardware.
+
+### Pendiente al retomar
+
+1. Validar en banco ambos equipos: aperturas y pulsaciones breves, tiempos de
+   atención, reinicios, pérdida de comunicación, desbordamiento del búfer,
+   cambios de asociación, rotación del historial y ajustes de reloj.
+2. Confirmar el comportamiento con auxiliares sin la extensión de eventos y
+   sin NTP; no cargar el maestro en planta hasta aprobar la validación.
+3. La siguiente etapa prevista es el enlace con Nexus. Definir y verificar con
+   el usuario el mecanismo de intercambio, el contrato y las condiciones de
+   conectividad antes de implementarlo. El alcance documentado para Nexus en
+   Fase 2 es un LiveView gerencial de temperaturas, humedades aplicables y
+   alarmas; no se presupone generación ni envío de reportes por correo.
+
+**Nota sobre la tendencia térmica existente:** el búfer tiene 288 puntos, pero
+el muestreador usa 30 segundos, por lo que alcanza aproximadamente 2 h 24 min
+y no las 24 horas documentadas. La estadística de puerta debe ser independiente;
+revisar esta discrepancia por separado.
+
+---
+
 ## 1. Resumen Ejecutivo de la Arquitectura
 
 Todas las cavas incluidas en este proyecto son de **agua helada y utilizan FanCoils**. No existen compresores propios en las cavas; FridgeControl supervisa las variables de los controladores KIDE y las alarmas del proceso FanCoil, pero no controla la producción central de agua helada ni equipos de compresión.

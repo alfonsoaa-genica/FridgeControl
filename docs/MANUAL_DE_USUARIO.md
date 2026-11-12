@@ -84,6 +84,14 @@ Es la vista principal para supervisar la operación:
 4. Abra la vista ampliada para consultar la gráfica histórica.
 5. Si aparece **Sin comunicación**, trate las lecturas como no disponibles y comunique la condición al área responsable.
 
+En la vista ampliada, **Apertura de puerta y atención** presenta el tiempo
+abierto observado y el promedio desde la advertencia amarilla hasta la primera
+pulsación del botón. La cobertura indica cuánto del período de 24 horas tiene
+información válida; los tramos grises son desconocidos, no puertas cerradas.
+Una pulsación durante la advertencia cuenta como atención, pero no equivale
+necesariamente al reconocimiento de la alarma crítica. Las horas se muestran
+según la zona horaria del navegador.
+
 Personal autorizado puede encontrar controles de edición de cava o alarmas junto a la tarjeta. No los utilice para experimentar.
 
 ### Proyecto → Alarmas ISA-18.2
@@ -128,6 +136,8 @@ Son ajustes de soporte, no controles de operación de las cavas. Un cambio puede
 ### Seguridad y Sistema
 
 La sección de seguridad permite a las cuentas administradoras gestionar usuarios y ajustes de seguridad. La sección de sistema permite consultar el estado del equipo y ofrece funciones administrativas de mantenimiento, que pueden incluir actualización de firmware o archivos del sistema según la configuración. No realice estas operaciones durante la producción sin una ventana y un plan de mantenimiento aprobados.
+
+Las cargas de firmware y filesystem se realizan mediante HTTP desde Sistema; el servicio independiente ArduinoOTA no está disponible. En Waveshare, la interfaz está integrada en el firmware, por lo que cargar solo el filesystem no actualiza las pantallas.
 
 ### Cambiar la contraseña propia
 
