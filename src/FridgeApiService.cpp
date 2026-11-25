@@ -8,7 +8,7 @@
 
 FridgeApiService::FridgeApiService(AsyncWebServer* server, SecurityManager* securityManager, FridgeSettingsService* settingsService)
     : _server(server), _securityManager(securityManager), _settingsService(settingsService),
-      _ws("/ws"), _traceWs("/ws/modbus-trace") {
+      _ws("/ws"), _traceWs("/ws/modbus-trace"), _snifferWs("/ws/rs485-sniffer") {
 }
 
 void FridgeApiService::begin() {
@@ -16,14 +16,19 @@ void FridgeApiService::begin() {
     modbusEngine.setTraceCallback([this](const char* bus, const char* direction, const uint8_t* frame, size_t length, bool overflow) {
         broadcastModbusTrace(bus, direction, frame, length, overflow);
     });
+    modbusEngine.setSnifferCallback([this](uint32_t seq, uint32_t tsMs, uint32_t deltaMs, const uint8_t* frame, size_t length, bool overflow) {
+        broadcastSnifferFrame(seq, tsMs, deltaMs, frame, length, overflow);
+    });
     registerEndpoints();
     registerWebSocket();
     registerTraceWebSocket();
+    registerSnifferWebSocket();
 }
 
 void FridgeApiService::cleanupClients() {
     _ws.cleanupClients();
     _traceWs.cleanupClients();
+    _snifferWs.cleanupClients();
 }
 
 void FridgeApiService::registerEndpoints() {
@@ -218,6 +223,49 @@ void FridgeApiService::registerEndpoints() {
     _server->on("/rest/diagnostic/scan", HTTP_GET, [](AsyncWebServerRequest* request) {
         String scanResults = modbusEngine.getScanResultsJson();
         request->send(200, "application/json", scanResults);
+    });
+
+    // MÓDULO SNIFFER PASIVO RS-485 (KP-100 <-> T-490-0 sobre Puerto 1)
+    _server->on("/rest/sniffer/status", HTTP_GET, [](AsyncWebServerRequest* request) {
+        JsonDocument doc;
+        doc["active"] = modbusEngine.isSnifferMode();
+        doc["baud"] = modbusEngine.getSnifferBaud();
+        doc["gap_ms"] = modbusEngine.getSnifferGapMs();
+        doc["frames_captured"] = modbusEngine.getSnifferFramesCount();
+        doc["bytes_captured"] = modbusEngine.getSnifferBytesCount();
+        doc["bus"] = "P1 RS-485 (Pasivo / Cero TX)";
+        doc["board"] = BOARD_NAME;
+        String res;
+        serializeJson(doc, res);
+        request->send(200, "application/json", res);
+    });
+
+    AsyncCallbackJsonWebHandler* snifferConfigHandler = new AsyncCallbackJsonWebHandler("/rest/sniffer/config", [](AsyncWebServerRequest* request, JsonVariant& json) {
+        JsonObject obj = json.as<JsonObject>();
+        bool active = obj["active"] | false;
+        uint32_t baud = obj["baud"] | 9600;
+        uint16_t gapMs = obj["gap_ms"] | 5;
+        if (baud < 1200 || baud > 115200) baud = 9600;
+        if (gapMs < 2 || gapMs > 100) gapMs = 5;
+
+        modbusEngine.setSnifferMode(active, baud, gapMs);
+
+        JsonDocument doc;
+        doc["success"] = true;
+        doc["active"] = modbusEngine.isSnifferMode();
+        doc["baud"] = modbusEngine.getSnifferBaud();
+        doc["gap_ms"] = modbusEngine.getSnifferGapMs();
+        doc["frames_captured"] = modbusEngine.getSnifferFramesCount();
+        doc["bytes_captured"] = modbusEngine.getSnifferBytesCount();
+        String res;
+        serializeJson(doc, res);
+        request->send(200, "application/json", res);
+    });
+    _server->addHandler(snifferConfigHandler);
+
+    _server->on("/rest/sniffer/reset", HTTP_POST, [](AsyncWebServerRequest* request) {
+        modbusEngine.resetSnifferCounters();
+        request->send(200, "application/json", "{\"success\":true}");
     });
 
         // MÓDULO DE DIAGNÓSTICO: Estadísticas de Salud de Bus (TX, RX, CRC, RTT, Q%)
@@ -439,4 +487,45 @@ void FridgeApiService::registerTraceWebSocket() {
         }
     });
     _server->addHandler(&_traceWs);
+}
+
+void FridgeApiService::broadcastSnifferFrame(uint32_t seq, uint32_t tsMs, uint32_t deltaMs, const uint8_t* frame, size_t length, bool overflow) {
+    if (_snifferWs.count() == 0) return;
+
+    char hex[3 * 256 + 1];
+    size_t offset = 0;
+    for (size_t i = 0; i < length && offset + 3 <= sizeof(hex); ++i) {
+        const int written = snprintf(hex + offset, sizeof(hex) - offset, i == 0 ? "%02X" : " %02X", frame[i]);
+        if (written <= 0) break;
+        offset += static_cast<size_t>(written);
+    }
+    hex[offset] = '\0';
+
+    JsonDocument doc;
+    doc["type"] = "SNIFFER_FRAME";
+    doc["seq"] = seq;
+    doc["ts"] = tsMs;
+    doc["delta_ms"] = deltaMs;
+    doc["len"] = length;
+    doc["hex"] = hex;
+    doc["overflow"] = overflow;
+    JsonArray arr = doc["bytes"].to<JsonArray>();
+    for (size_t i = 0; i < length; ++i) {
+        arr.add(frame[i]);
+    }
+
+    String output;
+    serializeJson(doc, output);
+    _snifferWs.textAll(output);
+}
+
+void FridgeApiService::registerSnifferWebSocket() {
+    _snifferWs.onEvent([](AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, void*, uint8_t*, size_t) {
+        if (type == WS_EVT_CONNECT) {
+            log_i("[SNIFFER] Cliente WebSocket conectado, id: %u", client->id());
+        } else if (type == WS_EVT_DISCONNECT) {
+            log_i("[SNIFFER] Cliente WebSocket desconectado, id: %u", client->id());
+        }
+    });
+    _server->addHandler(&_snifferWs);
 }

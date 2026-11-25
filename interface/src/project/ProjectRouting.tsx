@@ -6,6 +6,7 @@ import { AlarmsConfigPage } from './AlarmsConfigPage';
 import { CavasConfigPage } from './CavasConfigPage';
 import { AuditLogPage } from './AuditLogPage';
 import { AuxiliaryEquipmentPage } from './AuxiliaryEquipmentPage';
+import { Kp100SnifferPage } from './Kp100SnifferPage';
 
 const ProjectRouting: FC = () => {
   return (
@@ -17,6 +18,7 @@ const ProjectRouting: FC = () => {
       <Route path="alarms/*" element={<AlarmsConfigPage />} />
       <Route path="audit/*" element={<AuditLogPage />} />
       <Route path="diagnostic/*" element={<ModbusDiagnostic />} />
+      <Route path="sniffer/*" element={<Kp100SnifferPage />} />
       <Route path="*" element={<Navigate to="dashboard" replace />} />
     </Routes>
   );

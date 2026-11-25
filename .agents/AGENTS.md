@@ -48,4 +48,15 @@ Este archivo define las reglas de comportamiento, la arquitectura técnica y las
   * **Comunicación hacia `FridgeControl`:** Interfaz **Waveshare TTL ↔ RS-422** (`TX=IO45`, `RX=IO20`) emulando **Kide KP-100** por Modbus RTU (`9600 8N1`: `30001/30002`, `40101/40102`, Coils `00001..00003`).
   * **Control de Proceso:** Control proporcional por tiempo (ON/OFF con $T_c$ y $T_{\min}$) sobre **2 solenoides Danfoss 2" Normalmente Abiertas (NA)** en paralelo (`INLET/OUTLET`) vía relé de interposición DIN + supresor RC/MOV, más comando de ventiladores de difusores y lectura de falla térmica (`IN5`).
 
+---
+
+## 🔍 Módulo Sniffer Pasivo RS-485 (`KP-100` ↔ `T-490-0` — Cava #8)
+
+* **Contexto Operativo:** La tarjeta controladora original **`T-490-0`** (`H00-01`, firmware `CONTROL V3.2 "688F"`) de la Cava #8 fue **reparada y puesta en servicio** por el Ing. Alfonso Aguirre (se mantiene el Plan B en `ESS3A22` como contingencia). Para diagnóstico preventivo ante futuras fallas de comunicación interna y para levantar el protocolo de operaciones frecuentes (cambio de setpoint, etc.), se integró un **Sniffer Pasivo RS-485** en `FridgeControl`.
+* **Puerto Físico y Seguridad Cero TX:** Opera sobre **Puerto 1 RS-485 (`UART1`)** conectado en paralelo a `25 (Tr+) / 26 (Tr-)` (`9600 bps 8N1`, punto a punto `ID 1`). Al activarse (`ModbusEngine::setSnifferMode`), fuerza `DE/RE = LOW` y suspende todo sondeo/escritura hacia `FridgeIO`, garantizando **cero transmisión** sobre el bus interno del KP-100.
+* **Delimitación y Streaming:** Agrupa bytes en tramas por silencio entre tramas (`interFrameGapMs`, por defecto `5 ms`) y transmite en vivo por WebSocket **`/ws/rs485-sniffer`** (`SNIFFER_FRAME` con `seq`, `ts`, `delta_ms`, `len`, `hex`, `bytes[]`, `overflow`).
+* **Control REST (Admin):** `GET /rest/sniffer/status`, `POST /rest/sniffer/config` (`enabled`, `baud`, `gap_ms`), `POST /rest/sniffer/reset`.
+* **Interfaz Web (`Kp100SnifferPage.tsx`):** Accesible en `/project/sniffer` (solo Admin). Incluye tabla cronológica en vivo, resaltado **Byte Diff** (comparando contra la trama anterior de igual longitud), filtro **"Solo cambios"**, filtro por longitud, **Congelar**, **Auto-scroll** y exportación a `.json` / `.csv`.
+
+
 

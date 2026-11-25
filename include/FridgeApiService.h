@@ -15,6 +15,7 @@ public:
     size_t getWsClientCount() const { return _ws.count(); }
     void broadcastCavasState();
     void broadcastModbusTrace(const char* bus, const char* direction, const uint8_t* frame, size_t length, bool overflow);
+    void broadcastSnifferFrame(uint32_t seq, uint32_t tsMs, uint32_t deltaMs, const uint8_t* frame, size_t length, bool overflow);
     void cleanupClients();
 
 private:
@@ -23,8 +24,10 @@ private:
     FridgeSettingsService* _settingsService;
     AsyncWebSocket _ws;
     AsyncWebSocket _traceWs;
+    AsyncWebSocket _snifferWs;
 
     void registerEndpoints();
     void registerWebSocket();
     void registerTraceWebSocket();
+    void registerSnifferWebSocket();
 };

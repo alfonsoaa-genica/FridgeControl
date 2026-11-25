@@ -113,6 +113,21 @@ public:
     const ModbusDiagnostics& getKideBusDiagnostics() const { return _kideBusDiag; }
     const ModbusDiagnostics& getFridgeIOBusDiagnostics() const { return _fridgeIOBusDiag; }
 
+    // =========================================================================
+    // 3. MODO SNIFFER PASIVO RS-485 (Puerto 1: Diagnóstico KP-100 <-> T-490-0)
+    // =========================================================================
+    typedef std::function<void(uint32_t seq, uint32_t tsMs, uint32_t deltaMs,
+                               const uint8_t* frame, size_t len, bool overflow)> SnifferFrameCallback;
+
+    void setSnifferCallback(SnifferFrameCallback cb) { _onSnifferFrame = cb; }
+    void setSnifferMode(bool enabled, uint32_t baud = 9600, uint16_t interFrameGapMs = 5);
+    bool isSnifferMode() const { return _snifferEnabled; }
+    uint32_t getSnifferBaud() const { return _snifferBaud; }
+    uint16_t getSnifferGapMs() const { return _snifferGapMs; }
+    uint32_t getSnifferFramesCount() const { return _snifferFramesCount; }
+    uint32_t getSnifferBytesCount() const { return _snifferBytesCount; }
+    void resetSnifferCounters();
+
 private:
     HardwareSerial _serialFridgeIO; // Puerto 1: RS-485 Half-Duplex (Auxiliares FridgeIO)
     ModbusTraceStream _traceFridgeIO;
@@ -151,6 +166,24 @@ private:
 
     SlaveDiscoveredCallback _onSlaveDiscovered;
     ScanCompletedCallback _onScanCompleted;
+
+    // Estado del Sniffer Pasivo RS-485 (Puerto 1)
+    bool _snifferEnabled;
+    uint32_t _snifferBaud;
+    uint16_t _snifferGapMs;
+    uint8_t _snifferBuf[256];
+    size_t _snifferLen;
+    bool _snifferOverflow;
+    unsigned long _snifferLastByteUs;
+    unsigned long _snifferFrameStartMs;
+    unsigned long _snifferPrevFrameMs;
+    uint32_t _snifferSeq;
+    uint32_t _snifferFramesCount;
+    uint32_t _snifferBytesCount;
+    SnifferFrameCallback _onSnifferFrame;
+
+    void pollSniffer();
+    void flushSnifferFrame();
 
     void pollCurrentCava();
     void pollSignalingNodes();
